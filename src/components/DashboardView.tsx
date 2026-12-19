@@ -4,6 +4,7 @@ import {
   Award,
   Bookmark,
   BookOpen,
+  BookOpenText,
   CheckCircle2,
   ClipboardCheck,
   Flame,
@@ -205,7 +206,24 @@ export function DashboardView({
       )}
 
       {/* クイックアクション */}
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => onNavigate('study-guide')}
+          className="group flex min-h-[76px] items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition hover:border-sky-300 hover:bg-sky-50/40"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+              <BookOpenText className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-bold text-slate-900">基礎テキスト</div>
+              <div className="text-xs text-slate-500">第二種の3科目を要点から学ぶ</div>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-600" />
+        </button>
+
         <button
           type="button"
           onClick={() => onNavigate('subject')}

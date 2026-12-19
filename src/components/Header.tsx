@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  BookOpenText,
   ClipboardCheck,
   Database,
   ShieldCheck,
@@ -25,6 +26,7 @@ const NAV_ITEMS: Array<{
   icon: typeof BarChart3;
 }> = [
   { id: 'dashboard', label: 'ダッシュボード', shortLabel: 'ホーム', icon: BarChart3 },
+  { id: 'study-guide', label: '基礎テキスト', shortLabel: 'テキスト', icon: BookOpenText },
   { id: 'subject', label: '科目別演習', shortLabel: '科目別', icon: BookOpen },
   { id: 'weakness', label: '弱点克服', shortLabel: '弱点', icon: Target },
   { id: 'mock', label: '模擬試験', shortLabel: '模試', icon: ClipboardCheck },
@@ -47,7 +49,7 @@ export function Header({
             type="button"
             onClick={() => !isExamLocked && onChangeMode('dashboard')}
             disabled={isExamLocked}
-            className="flex items-center gap-2.5 text-left focus:outline-none disabled:cursor-default"
+            className="flex min-w-0 items-center gap-2.5 text-left focus:outline-none disabled:cursor-default"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-600 to-teal-600 text-white shadow-sm">
               <ShieldCheck className="h-5 w-5" />
@@ -61,7 +63,7 @@ export function Header({
                   {EXAM_TYPE_META[examType].shortLabel}
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="hidden text-xs text-slate-500 min-[375px]:block">
                 第一種・第二種 ブラウザ完結型学習アプリ
               </p>
             </div>
@@ -69,7 +71,7 @@ export function Header({
 
           {/* 試験区分クイック切り替え */}
           <div
-            className="flex items-center rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200/80"
+            className="flex shrink-0 items-center rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200/80"
             role="group"
             aria-label="試験区分切り替え"
           >
@@ -81,7 +83,7 @@ export function Header({
                   type="button"
                   disabled={isExamLocked}
                   onClick={() => onChangeExamType(type)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
                     active
                       ? 'bg-white text-sky-700 shadow-sm ring-1 ring-slate-200'
                       : 'text-slate-600 hover:text-slate-900'
@@ -107,8 +109,9 @@ export function Header({
                 key={item.id}
                 type="button"
                 disabled={isExamLocked && item.id !== activeMode}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => onChangeMode(item.id)}
-                className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                className={`relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition lg:px-3.5 ${
                   active
                     ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -129,10 +132,10 @@ export function Header({
 
       {/* スマホ用ボトムナビゲーション */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
         aria-label="モバイルメニュー"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeMode === item.id;
@@ -141,8 +144,10 @@ export function Header({
                 key={item.id}
                 type="button"
                 disabled={isExamLocked && item.id !== activeMode}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => onChangeMode(item.id)}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition ${
+                aria-label={item.label}
+                className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition ${
                   active ? 'text-sky-700' : 'text-slate-500'
                 } disabled:opacity-40`}
               >

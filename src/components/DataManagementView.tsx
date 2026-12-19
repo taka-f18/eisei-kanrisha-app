@@ -13,6 +13,7 @@ import { EXAM_TYPE_META } from '../constants/examMeta';
 import type {
   CustomQuestionsMode,
   ExamType,
+  LearningHistoryData,
   PersistedAppState,
   Question,
 } from '../types/exam';
@@ -27,12 +28,7 @@ interface DataManagementViewProps {
   builtinCount: number;
   activeTotalCount: number;
   onUpdateSettings: (patch: Partial<PersistedAppState['settings']>) => void;
-  onImportHistory: (
-    data: Pick<
-      PersistedAppState,
-      'settings' | 'history' | 'studyDates' | 'mockResults'
-    >,
-  ) => void;
+  onImportHistory: (data: LearningHistoryData) => void;
   onResetHistory: () => void;
   onImportCustomQuestions: (
     questions: Question[],
@@ -293,7 +289,7 @@ export function DataManagementView({
               学習履歴のバックアップ・復元
             </h2>
             <p className="text-xs text-slate-500">
-              ブラウザのキャッシュ削除や端末移行に備え、正誤履歴・ブックマーク・模試結果をJSONで保存できます。
+              ブラウザのキャッシュ削除や端末移行に備え、正誤履歴・ブックマーク・模試結果・基礎テキストの読了状況をJSONで保存できます。
             </p>
           </div>
         </div>
@@ -338,7 +334,7 @@ export function DataManagementView({
           ) : (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3">
               <span className="text-xs font-bold text-rose-900">
-                本当にすべての学習履歴と模試記録を削除しますか？
+                すべての学習履歴・模試記録・基礎テキストの読了状況を初期化しますか？
               </span>
               <button
                 type="button"

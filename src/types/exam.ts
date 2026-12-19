@@ -7,7 +7,7 @@ export type SubjectId =
   | 'hygiene_general'
   | 'physiology';
 
-export type StudyMode = 'dashboard' | 'subject' | 'weakness' | 'mock' | 'data';
+export type StudyMode = 'dashboard' | 'study-guide' | 'subject' | 'weakness' | 'mock' | 'data';
 
 export type CustomQuestionsMode = 'append' | 'replace';
 
@@ -64,17 +64,19 @@ export interface PersistedAppState {
   history: Record<string, QuestionRecord>;
   studyDates: string[];
   mockResults: MockExamResult[];
+  completedStudyGuideIds: string[];
   customQuestions: Question[];
   customQuestionsMode: CustomQuestionsMode;
 }
 
-export interface LearningBackupPayload {
+export type LearningHistoryData = Pick<
+  PersistedAppState,
+  'settings' | 'history' | 'studyDates' | 'mockResults'
+> & Partial<Pick<PersistedAppState, 'completedStudyGuideIds'>>;
+
+export interface LearningBackupPayload extends Required<LearningHistoryData> {
   app: 'eisei-kanrisha-prep';
   dataType: 'learning-history';
   version: 1;
   exportedAt: string;
-  settings: UserSettings;
-  history: Record<string, QuestionRecord>;
-  studyDates: string[];
-  mockResults: MockExamResult[];
 }

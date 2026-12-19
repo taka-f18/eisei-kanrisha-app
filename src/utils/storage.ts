@@ -1,8 +1,10 @@
 import { SUBJECT_META, SUBJECT_ORDER } from '../constants/examMeta';
+import { STUDY_GUIDE_UNIT_IDS } from '../data/studyGuides';
 import type {
   CustomQuestionsMode,
   ExamType,
   LearningBackupPayload,
+  LearningHistoryData,
   MockExamResult,
   PersistedAppState,
   Question,
@@ -28,6 +30,7 @@ export function createDefaultState(): PersistedAppState {
     history: {},
     studyDates: [],
     mockResults: [],
+    completedStudyGuideIds: [],
     customQuestions: [],
     customQuestionsMode: 'append',
   };
@@ -142,6 +145,22 @@ function sanitizeStudyDates(raw: unknown): { studyDates: string[]; repaired: boo
     }
   }
   return { studyDates: Array.from(unique).sort(), repaired };
+}
+
+function sanitizeCompletedStudyGuideIds(raw: unknown): {
+  completedStudyGuideIds: string[];
+  repaired: boolean;
+} {
+  if (!Array.isArray(raw)) {
+    return { completedStudyGuideIds: [], repaired: raw !== undefined };
+  }
+  const validIds = new Set<string>();
+  for (const id of raw) {
+    if (typeof id === 'string' && STUDY_GUIDE_UNIT_IDS.has(id)) {
+      validIds.add(id);
+    }
+  }
+  return { completedStudyGuideIds: [...validIds], repaired: validIds.size !== raw.length };
 }
 
 function sanitizeSubjectMockResult(raw: unknown): SubjectMockResult | null {
@@ -373,6 +392,7 @@ export function loadAppState(): {
     };
   }
 
+  const progressRes = sanitizeCompletedStudyGuideIds(parsed.completedStudyGuideIds);
   if (parsed.version !== CURRENT_SCHEMA_VERSION) {
     // 互換マイグレーションまたは安全なフォールバック
     const { settings } = sanitizeSettings(parsed.settings);
@@ -390,6 +410,7 @@ export function loadAppState(): {
         history,
         studyDates,
         mockResults,
+        completedStudyGuideIds: progressRes.completedStudyGuideIds,
         customQuestions,
         customQuestionsMode: mode,
       },
@@ -414,6 +435,7 @@ export function loadAppState(): {
     historyRes.repaired ||
     datesRes.repaired ||
     mockRes.repaired ||
+    progressRes.repaired ||
     customRes.repaired ||
     modeRepaired;
 
@@ -424,6 +446,7 @@ export function loadAppState(): {
       history: historyRes.history,
       studyDates: datesRes.studyDates,
       mockResults: mockRes.mockResults,
+      completedStudyGuideIds: progressRes.completedStudyGuideIds,
       customQuestions: customRes.customQuestions,
       customQuestionsMode,
     },
@@ -452,14 +475,12 @@ export function createLearningBackup(state: PersistedAppState): LearningBackupPa
     history: state.history,
     studyDates: state.studyDates,
     mockResults: state.mockResults,
+    completedStudyGuideIds: state.completedStudyGuideIds,
   };
 }
 
 export function parseLearningBackup(rawJson: string): {
-  data: Pick<
-    PersistedAppState,
-    'settings' | 'history' | 'studyDates' | 'mockResults'
-  > | null;
+  data: LearningHistoryData | null;
   error?: string;
 } {
   let parsed: unknown;
@@ -500,8 +521,16 @@ export function parseLearningBackup(rawJson: string): {
   const { studyDates } = sanitizeStudyDates(parsed.studyDates);
   const { mockResults } = sanitizeMockResults(parsed.mockResults);
 
+  const { completedStudyGuideIds } = sanitizeCompletedStudyGuideIds(parsed.completedStudyGuideIds);
+
   return {
-    data: { settings, history, studyDates, mockResults },
+    data: {
+      settings,
+      history,
+      studyDates,
+      mockResults,
+      ...(parsed.completedStudyGuideIds === undefined ? {} : { completedStudyGuideIds }),
+    },
   };
 }
 

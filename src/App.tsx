@@ -5,11 +5,13 @@ import { DataManagementView } from './components/DataManagementView';
 import { Header } from './components/Header';
 import { MockExamView } from './components/MockExamView';
 import { QuizSessionView } from './components/QuizSessionView';
+import { StudyGuideView } from './components/StudyGuideView';
 import { filterQuestionsForExamType } from './constants/examMeta';
 import { BUILTIN_QUESTIONS } from './data/builtinQuestions';
 import type {
   CustomQuestionsMode,
   ExamType,
+  LearningHistoryData,
   MockExamResult,
   PersistedAppState,
   Question,
@@ -166,18 +168,14 @@ export function App() {
   );
 
   const handleImportHistory = useCallback(
-    (
-      data: Pick<
-        PersistedAppState,
-        'settings' | 'history' | 'studyDates' | 'mockResults'
-      >,
-    ) => {
+    (data: LearningHistoryData) => {
       commitState((prev) => ({
         ...prev,
         settings: data.settings,
         history: data.history,
         studyDates: data.studyDates,
         mockResults: data.mockResults,
+        completedStudyGuideIds: data.completedStudyGuideIds ?? prev.completedStudyGuideIds,
       }));
     },
     [commitState],
@@ -189,6 +187,7 @@ export function App() {
       history: {},
       studyDates: [],
       mockResults: [],
+      completedStudyGuideIds: [],
     }));
   }, [commitState]);
 
@@ -221,8 +220,27 @@ export function App() {
     }));
   }, [commitState]);
 
+  const handleSetStudyGuideCompleted = useCallback(
+    (id: string, completed: boolean) => {
+      commitState((prev) => ({
+        ...prev,
+        completedStudyGuideIds: completed
+          ? Array.from(new Set([...prev.completedStudyGuideIds, id]))
+          : prev.completedStudyGuideIds.filter((unitId) => unitId !== id),
+      }));
+    },
+    [commitState],
+  );
+
+  const handleNavigate = (mode: StudyMode) => {
+    if (isExamLocked || mode === activeMode) return;
+    window.scrollTo(0, 0);
+    setActiveMode(mode);
+  };
+
   const handleStartSubjectQuiz = useCallback((subject: SubjectId) => {
     setSelectedSubjectShortcut(subject);
+    window.scrollTo(0, 0);
     setActiveMode('subject');
   }, []);
 
@@ -231,12 +249,10 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 sm:pb-12">
+    <div className="min-h-screen bg-slate-50 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-12">
       <Header
         activeMode={activeMode}
-        onChangeMode={(mode) => {
-          if (!isExamLocked) setActiveMode(mode);
-        }}
+        onChangeMode={handleNavigate}
         examType={state.settings.examType}
         onChangeExamType={handleChangeExamType}
         weakCount={weakCount}
@@ -267,8 +283,17 @@ export function App() {
             history={state.history}
             studyDates={state.studyDates}
             mockResults={state.mockResults}
-            onNavigate={setActiveMode}
+            onNavigate={handleNavigate}
             onStartSubjectQuiz={handleStartSubjectQuiz}
+          />
+        )}
+
+        {activeMode === 'study-guide' && (
+          <StudyGuideView
+            completedIds={state.completedStudyGuideIds}
+            availableQuizSubjects={new Set(activeQuestions.map((question) => question.subject))}
+            onSetCompleted={handleSetStudyGuideCompleted}
+            onStartQuiz={handleStartSubjectQuiz}
           />
         )}
 

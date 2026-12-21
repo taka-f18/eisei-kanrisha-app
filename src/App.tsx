@@ -5,6 +5,7 @@ import { DataManagementView } from './components/DataManagementView';
 import { Header } from './components/Header';
 import { MockExamView } from './components/MockExamView';
 import { QuizSessionView } from './components/QuizSessionView';
+import type { SubjectQuizShortcut } from './components/QuizSessionView';
 import { StudyGuideView } from './components/StudyGuideView';
 import { filterQuestionsForExamType } from './constants/examMeta';
 import { BUILTIN_QUESTIONS } from './data/builtinQuestions';
@@ -58,8 +59,7 @@ export function App() {
     initialLoad.warning,
   );
   const [activeMode, setActiveMode] = useState<StudyMode>('dashboard');
-  const [selectedSubjectShortcut, setSelectedSubjectShortcut] =
-    useState<SubjectId | null>(null);
+  const [quizShortcut, setQuizShortcut] = useState<SubjectQuizShortcut | null>(null);
   const [isExamLocked, setIsExamLocked] = useState<boolean>(false);
 
   const commitState = useCallback(
@@ -238,14 +238,14 @@ export function App() {
     setActiveMode(mode);
   };
 
-  const handleStartSubjectQuiz = useCallback((subject: SubjectId) => {
-    setSelectedSubjectShortcut(subject);
+  const handleStartSubjectQuiz = useCallback((subject: SubjectId, topic?: SubjectQuizShortcut['topic']) => {
+    setQuizShortcut({ subject, topic });
     window.scrollTo(0, 0);
     setActiveMode('subject');
   }, []);
 
   const handleClearShortcut = useCallback(() => {
-    setSelectedSubjectShortcut(null);
+    setQuizShortcut(null);
   }, []);
 
   return (
@@ -291,7 +291,7 @@ export function App() {
         {activeMode === 'study-guide' && (
           <StudyGuideView
             completedIds={state.completedStudyGuideIds}
-            availableQuizSubjects={new Set(activeQuestions.map((question) => question.subject))}
+            questions={activeQuestions}
             onSetCompleted={handleSetStudyGuideCompleted}
             onStartQuiz={handleStartSubjectQuiz}
           />
@@ -308,8 +308,8 @@ export function App() {
             onToggleShuffle={(shuffleQuestions) =>
               handleUpdateSettings({ shuffleQuestions })
             }
-            initialSubject={selectedSubjectShortcut}
-            onClearInitialSubject={handleClearShortcut}
+            initialShortcut={quizShortcut}
+            onClearInitialShortcut={handleClearShortcut}
             onRecordAnswer={handleRecordAnswer}
             onToggleBookmark={handleToggleBookmark}
             onReturnDashboard={() => setActiveMode('dashboard')}

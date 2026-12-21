@@ -26,6 +26,11 @@ import type {
 } from '../types/exam';
 import { getWeakQuestions } from '../utils/stats';
 
+export interface SubjectQuizShortcut {
+  subject: SubjectId;
+  topic?: { title: string; questionIds: readonly string[] };
+}
+
 interface QuizSessionViewProps {
   mode: 'subject' | 'weakness';
   examType: ExamType;
@@ -33,8 +38,8 @@ interface QuizSessionViewProps {
   history: Record<string, QuestionRecord>;
   shuffleEnabled: boolean;
   onToggleShuffle: (value: boolean) => void;
-  initialSubject?: SubjectId | null;
-  onClearInitialSubject: () => void;
+  initialShortcut: SubjectQuizShortcut | null;
+  onClearInitialShortcut: () => void;
   onRecordAnswer: (questionId: string, isCorrect: boolean) => void;
   onToggleBookmark: (questionId: string) => void;
   onReturnDashboard: () => void;
@@ -64,8 +69,8 @@ export function QuizSessionView({
   history,
   shuffleEnabled,
   onToggleShuffle,
-  initialSubject,
-  onClearInitialSubject,
+  initialShortcut,
+  onClearInitialShortcut,
   onRecordAnswer,
   onToggleBookmark,
   onReturnDashboard,
@@ -74,17 +79,21 @@ export function QuizSessionView({
   const [weaknessFilter, setWeaknessFilter] = useState<WeaknessFilter>('all');
 
   const [sessionQuestions, setSessionQuestions] = useState<Question[] | null>(() => {
-    if (mode === 'subject' && initialSubject) {
-      const target = questions.filter((q) => q.subject === initialSubject);
-      if (target.length > 0) {
-        return shuffleEnabled ? shuffleArray(target) : target;
-      }
-    }
-    return null;
+    if (mode !== 'subject' || !initialShortcut) return null;
+    const { subject, topic } = initialShortcut;
+    const subjectQuestions = questions.filter((question) => question.subject === subject);
+    const related = topic && subjectQuestions.filter((question) => topic.questionIds.includes(question.id));
+    const target = related?.length ? related : subjectQuestions;
+    return target.length ? (shuffleEnabled ? shuffleArray(target) : target) : null;
   });
-  const [sessionTitle, setSessionTitle] = useState<string>(() =>
-    mode === 'subject' && initialSubject ? SUBJECT_META[initialSubject].label : '',
-  );
+  const [sessionTitle, setSessionTitle] = useState<string>(() => {
+    if (mode !== 'subject' || !initialShortcut) return '';
+    const { subject, topic } = initialShortcut;
+    if (topic && sessionQuestions?.some((question) => topic.questionIds.includes(question.id))) {
+      return topic.title;
+    }
+    return SUBJECT_META[subject].label;
+  });
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [answerLogs, setAnswerLogs] = useState<SessionAnswerLog[]>([]);
@@ -107,10 +116,8 @@ export function QuizSessionView({
   );
 
   useEffect(() => {
-    if (initialSubject) {
-      onClearInitialSubject();
-    }
-  }, [initialSubject, onClearInitialSubject]);
+    if (initialShortcut) onClearInitialShortcut();
+  }, [initialShortcut, onClearInitialShortcut]);
 
   const currentQuestion =
     sessionQuestions && !isCompleted ? sessionQuestions[currentIndex] : null;
@@ -316,7 +323,7 @@ export function QuizSessionView({
               中断して戻る
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">
                 {SUBJECT_META[currentQuestion.subject].shortLabel}
               </span>
@@ -340,6 +347,9 @@ export function QuizSessionView({
             </div>
           </div>
 
+          {mode === 'subject' && sessionTitle !== SUBJECT_META[currentQuestion.subject].label && (
+            <p className="mt-2 text-sm font-semibold text-sky-900">関連演習　{sessionTitle}</p>
+          )}
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-sky-500 transition-all duration-300"

@@ -1,7 +1,55 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const questionFile = new URL('./src/data/questions.json', import.meta.url);
+const questionImporter = normalizePath(
+  fileURLToPath(new URL('./src/data/builtinQuestions.ts', import.meta.url)),
+);
+const questionBankId = '\0builtin-question-bank';
+const questionChunks = ['questions-part-1', 'questions-part-2'];
+const questionChunkIds = questionChunks.map((name) => '\0' + name);
+
+function splitBuiltinQuestions(): Plugin {
+  let questions: unknown[] = [];
+
+  return {
+    name: 'split-builtin-questions',
+    apply: 'build',
+    enforce: 'pre',
+    buildStart() {
+      this.addWatchFile(fileURLToPath(questionFile));
+      const bank = JSON.parse(readFileSync(questionFile, 'utf8')) as { questions?: unknown };
+      questions = Array.isArray(bank.questions) ? bank.questions : [];
+    },
+    resolveId(source, importer) {
+      if (source === './questions.json' && importer && normalizePath(importer) === questionImporter) {
+        return questionBankId;
+      }
+      if (importer === questionBankId && questionChunkIds.includes(source)) {
+        return source;
+      }
+    },
+    load(id) {
+      if (id === questionBankId) {
+        const imports = questionChunkIds.map(
+          (chunk, index) => 'import part' + index + ' from ' + JSON.stringify(chunk) + ';',
+        );
+        return imports.join('\n') + '\nexport default { questions: [...part0, ...part1] };';
+      }
+
+      const index = questionChunkIds.indexOf(id);
+      if (index === -1) return;
+
+      const size = Math.ceil(questions.length / questionChunkIds.length);
+      const start = index * size;
+      return 'export default ' + JSON.stringify(questions.slice(start, start + size)) + ';';
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,7 +59,10 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: 'questions', test: /[/\\]src[/\\]data[/\\]questions\.json$/ },
+            ...questionChunks.map((name, index) => ({
+              name,
+              test: (id: string) => id === questionChunkIds[index],
+            })),
             { name: 'vendor', test: /[/\\]node_modules[/\\]/ },
           ],
         },
@@ -19,6 +70,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    splitBuiltinQuestions(),
     react(),
     tailwindcss(),
     VitePWA({

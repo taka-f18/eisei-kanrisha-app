@@ -84,7 +84,7 @@ export const REVIEW_SHEETS: ReviewSheet[] = [
     ],
     subject: "law_general",
     exercise: {
-      ids: ["q-lg-07", "q-lg-08", "q-lg-10", "q-lg-34", "q-lg-43", "q-lg-44", "q-lg-61", "q-lg-63"],
+      ids: ["q-lg-01", "q-lg-07", "q-lg-08", "q-lg-10", "q-lg-34", "q-lg-43", "q-lg-44", "q-lg-61", "q-lg-63"],
       keywords: ["選任", "専属", "専任", "就業規則"],
     },
     table: {

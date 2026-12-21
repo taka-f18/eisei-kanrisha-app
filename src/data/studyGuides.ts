@@ -72,7 +72,7 @@ export const STUDY_GUIDES: Record<StudyGuideSubject, StudyGuideUnit[]> = {
       ],
       trap: "産業医の専属は【1,000人以上】、衛生管理者の専任の人数基準の一つは【1,000人超】です。1,000人ちょうどで結論が分かれます。",
       exercise: {
-        ids: ["q-lg-07", "q-lg-08", "q-lg-09", "q-lg-10", "q-lg-21", "q-lg-43", "q-lg-44", "q-lg-61", "q-lg-63"],
+        ids: ["q-lg-01", "q-lg-07", "q-lg-08", "q-lg-09", "q-lg-10", "q-lg-21", "q-lg-43", "q-lg-44", "q-lg-61", "q-lg-63"],
         keywords: ["衛生管理者", "産業医", "総括安全衛生管理者", "衛生推進者", "専属", "専任"],
       },
       sources: [
